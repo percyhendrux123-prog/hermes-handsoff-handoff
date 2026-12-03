@@ -126,6 +126,21 @@ class Flow(unittest.TestCase):
         h.handoff("s2", NOT_DONE)
         self.assertEqual(h.engine.on_turn_end(session_id="s2", surface="desktop").kind, "none")
 
+    def test_computer_use_only_off_continues_any_desktop_chat(self):
+        h = Harness(self, settings=Settings(computer_use_only=False))
+        h.handoff("s1", NOT_DONE, done=False)
+        ctx = h.engine.on_user_turn(session_id="s1", user_message="keep going", platform="desktop")
+        self.assertIn("This handoff may be continued", ctx["context"])
+        self.assertIn("Waiting on <who>", ctx["context"])
+        h.handoff("s1", NOT_DONE)
+        a = h.engine.on_turn_end(session_id="s1", platform="desktop", surface="desktop")
+        self.assertEqual(a.kind, "continue")
+        # Guards still hold: unattended runs and other surfaces only tell.
+        for sid, where in (("s2", "cron"), ("s3", "telegram")):
+            h.engine.on_user_turn(session_id=sid, user_message="x", platform=where)
+            h.handoff(sid, NOT_DONE)
+            self.assertEqual(h.engine.on_turn_end(session_id=sid, surface=where).kind, "tell")
+
     def test_requires_handydandy_present_and_in_handoff_mode(self):
         h = Harness(self, hd_present=False)
         h.drive("s1")

@@ -134,6 +134,7 @@ enabled with `mode: handoff`.
 | `auto_continue` | `true` | On Desktop, open the next chat when the work is still going |
 | `active_window_minutes` | `30` | How recent a computer_use call must be |
 | `max_chain` | `2` | Automatic continues per task before it stops and tells you |
+| `computer_use_only` | `true` | Off = continue any Desktop chat whose handoff says the work is still going, not only computer_use chats. Cap, opt-out, unattended and surface guards are unchanged. |
 | `test_mode` | `false` | One live check without waiting for a full context (below) |
 
 Environment variables `HANDSOFF_<KEY>` override them (used in tests). The agent has no tool that

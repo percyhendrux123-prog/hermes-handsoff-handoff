@@ -80,6 +80,7 @@ class Settings:
     active_window_minutes: int = 30
     max_chain: int = 2
     test_mode: bool = False
+    computer_use_only: bool = True
 
     @classmethod
     def from_getter(cls, getter: Callable[[str, Any], Any]) -> "Settings":
@@ -96,6 +97,8 @@ class Settings:
                                                  d.active_window_minutes)),
             max_chain=max(0, _as_int(get("max_chain", d.max_chain), d.max_chain)),
             test_mode=_as_bool(get("test_mode", d.test_mode), d.test_mode),
+            computer_use_only=_as_bool(get("computer_use_only", d.computer_use_only),
+                                       d.computer_use_only),
         )
 
 
@@ -170,13 +173,17 @@ SEAT_TEXT = (
 )
 
 
-def handoff_addendum(chain_step: int, max_chain: int) -> str:
+def handoff_addendum(chain_step: int, max_chain: int, computer: bool = True) -> str:
     """Extra lines asked of the agent while HandyDandy's handoff instruction is in force."""
+    why = ("The agent was driving the computer in this session, so this handoff"
+           if computer else "This handoff")
     return (
-        f"{MARK} The agent was driving the computer in this session, so this handoff may be "
+        f"{MARK} {why} may be "
         "continued automatically in a fresh chat. In the handoff file add, near the top, exactly one "
         "line `Outcome: delivered` or `Outcome: not delivered` (delivered only if the user's requested "
-        "result exists and you have proof of it), list every unfinished item as a `- [ ] ` checkbox, "
+        "result exists and you have proof of it and no step of yours is left), list every unfinished "
+        "item YOU still have to do as a `- [ ] ` checkbox, write items that only wait on the user or "
+        "someone else as plain `- Waiting on <who>: ...` lines (not checkboxes), "
         "and keep a `## Next action` section. If a kanban card is attached, include its AXL/1 note. "
         f"End the file with a `{SEAT_HEADING}` section holding exactly this line: {SEAT_TEXT} "
         f"This would be automatic continue {chain_step} of at most {max_chain}."
@@ -351,6 +358,10 @@ class Engine:
         return s
 
     def _active(self, s: dict, settings: Settings) -> bool:
+        """Eligible for auto-continue: any chat when computer_use_only is off, else a recent
+        computer_use call."""
+        if not settings.computer_use_only:
+            return True
         last = s.get("computer_at")
         return bool(last) and self.clock() - float(last) <= settings.active_window_minutes * 60
 
@@ -403,7 +414,8 @@ class Engine:
             if hd.get("mode") != "handoff" or not hd.get("armed_at") or hd.get("handoff_done"):
                 return None
             next_step = int(s.get("step", 0)) + 1
-        return {"context": handoff_addendum(next_step, settings.max_chain)}
+        return {"context": handoff_addendum(next_step, settings.max_chain,
+                                            computer=settings.computer_use_only)}
 
     # post_llm_call (HandyDandy has already recorded handoff_done in transform_llm_output)
     def on_turn_end(self, session_id: str = "", platform: str = "", surface: str = "",

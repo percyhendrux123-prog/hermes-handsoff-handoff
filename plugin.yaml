@@ -41,6 +41,11 @@ config_schema:
     default: 2
     label: Automatic continues per task
     description: After this many automatic continues of one task, it stops and tells you.
+  computer_use_only:
+    type: bool
+    default: true
+    label: Only computer-use chats
+    description: On = continue only chats where the agent drove the computer recently. Off = any Desktop chat whose handoff says the work is still going (cap, opt-out and approvals unchanged).
   test_mode:
     type: bool
     default: false
