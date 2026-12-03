@@ -130,6 +130,7 @@ class Flow(unittest.TestCase):
         h = Harness(self, settings=Settings(computer_use_only=False))
         h.handoff("s1", NOT_DONE, done=False)
         ctx = h.engine.on_user_turn(session_id="s1", user_message="keep going", platform="desktop")
+        assert ctx is not None
         self.assertIn("This handoff may be continued", ctx["context"])
         self.assertIn("Waiting on <who>", ctx["context"])
         h.handoff("s1", NOT_DONE)
