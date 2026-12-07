@@ -364,6 +364,14 @@ class SeatTests(unittest.TestCase):
         self.assertIn(core.SEAT_HEADING, core.test_instruction("/tmp/x.md"))
         self.assertIn("seat is yours", core.seed_prompt("c", 1, "/tmp/x.md"))
 
+    def test_in_flight_section_asked_and_rechecked(self):
+        # A responder lane sent the ask the handoff still listed as open; the next seat nearly re-sent it.
+        self.assertIn("## In flight elsewhere", core.handoff_addendum(1, 3))
+        self.assertIn("newest record id", core.handoff_addendum(1, 3))
+        seed = core.seed_prompt("c", 1, "/tmp/x.md")
+        self.assertIn("In flight elsewhere", seed)
+        self.assertIn("right before you offer the send", seed)
+
     def test_seat_section_does_not_change_verdict(self):
         h = ("# Handoff\nOutcome: not delivered\n- [ ] a\n## Next action\ndo a\n"
              + core.SEAT_HEADING + "\n" + core.SEAT_TEXT + "\n")

@@ -184,7 +184,11 @@ def handoff_addendum(chain_step: int, max_chain: int, computer: bool = True) -> 
         "result exists and you have proof of it and no step of yours is left), list every unfinished "
         "item YOU still have to do as a `- [ ] ` checkbox, write items that only wait on the user or "
         "someone else as plain `- Waiting on <who>: ...` lines (not checkboxes), "
-        "and keep a `## Next action` section. If a kanban card is attached, include its AXL/1 note. "
+        "and keep a `## Next action` section. Add an `## In flight elsewhere` section listing anything "
+        "that can act on these items after you stop (auto-responders, queued or running cards, armed "
+        "sends or crons, other live sessions), each with its owner and the newest record id you checked "
+        "(message row, card id, job id), or `none`. "
+        "If a kanban card is attached, include its AXL/1 note. "
         f"End the file with a `{SEAT_HEADING}` section holding exactly this line: {SEAT_TEXT} "
         f"This would be automatic continue {chain_step} of at most {max_chain}."
     )
@@ -208,7 +212,9 @@ def seed_prompt(chain: str, step: int, handoff_path: str) -> str:
     return (
         f"[handsoff-handoff chain={chain} step={step}] Continue the work from the handoff at "
         f"{handoff_path}. This seat is yours now: the chat that wrote the handoff has ended, and its "
-        "work and open items pass to you. Read it first and follow its standing orders. Approvals work exactly as "
+        "work and open items pass to you. Read it first and follow its standing orders. Before any send "
+        "or action on an open item, re-check its live record past the ids in `## In flight elsewhere` "
+        "(and again right before you offer the send): another lane may already have done it. Approvals work exactly as "
         "usual in this chat: computer_use and every other gated action still asks where it asked "
         "before. If the outcome turns out to be delivered already, say so and stop."
     )
