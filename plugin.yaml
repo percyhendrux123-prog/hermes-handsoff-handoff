@@ -9,7 +9,7 @@ description: >
   and keeps going, up to a set number of times per task. Say "no auto handoff" to turn it off for
   the chat. Other surfaces get one line saying where the handoff is. No subprocesses; approvals
   are untouched.
-author: AXIOM
+author: Deploy Axiom
 license: MIT
 tags: [sessions, handoff, computer-use, desktop, context]
 requires_hermes: ">=0.23.3"
