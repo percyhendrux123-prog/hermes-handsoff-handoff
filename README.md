@@ -21,7 +21,9 @@ Real screen recording, trimmed, sped up. Plugin test mode. [Full clip (MP4, 40 s
    force for a hands-off session, the agent is also asked for one `Outcome: delivered` or
    `Outcome: not delivered` line, a `- [ ]` checkbox for every unfinished item, a `## Next action`
    section, the card's AXL/1 note when a kanban card is attached, and a closing `## Your seat`
-   section telling the incoming chat that the work and open items are now its own.
+   section telling the incoming chat that the work and open items are now its own. It also asks for
+   an `## In flight elsewhere` section (other sessions, queued cards, armed sends), and the next chat
+   is told to re-check those live records before any send.
 3. **Decides, carefully.** It continues only when the handoff says `Outcome: not delivered` and
    names a next action, with no AXL note saying DONE, BLOCKED, REVIEW or PARKED. It counts as
    delivered only when it says `Outcome: delivered`, has no open checkboxes, and any AXL note says
@@ -88,8 +90,9 @@ Each line about another plugin is taken from that plugin's own README, nothing m
 
 **This plugin** is narrower than all three, and only adds a decision on top of a handoff:
 
-- It acts only while the agent is driving the computer (a `computer_use` call in the last 30
-  minutes). Ordinary chats are left alone.
+- By default it acts only while the agent is driving the computer (a `computer_use` call in the last
+  30 minutes) and leaves ordinary chats alone. Turning `computer_use_only` off widens it to any
+  Desktop chat.
 - The trigger is HandyDandy's size limit and HandyDandy's handoff file. It measures nothing itself.
 - It skips the relay when the handoff says the outcome was delivered, and asks you when the handoff
   is unclear.
@@ -118,11 +121,16 @@ into the same host function. In the Hermes Desktop source (v0.23.3):
 
 So the continued chat asks for approval exactly where a chat you open by hand would ask.
 
-## Install (not done for you)
+## Install
 
-This repo is local only. To try it: copy or link the folder to `~/.hermes/plugins/handsoff-handoff`,
-add `handsoff-handoff` to `plugins.enabled` in `config.yaml` (that also turns on the small backend
-the Desktop half talks to), restart Hermes, then enable **Handsoff Handoff** in Desktop
+From the Hermes plugin catalog (a reviewed, exact commit, which can be older than this repo):
+
+```sh
+hermes plugins install handsoff-handoff
+hermes plugins enable handsoff-handoff
+```
+
+Enabling it also turns on the small backend the Desktop half talks to. Restart Hermes, then enable **Handsoff Handoff** in Desktop
 **Capabilities → Plugins** (the Desktop half is off until you turn it on). HandyDandy must be
 enabled with `mode: handoff`.
 
@@ -171,8 +179,8 @@ that repeats the phrase does not trigger another test. With `test_mode` off the 
   after 15 minutes.
 - **Messages:** posts one line in the session where the handoff was written. It messages no one else.
 - **No** network calls, shell commands, subprocesses, background services, credentials or telemetry.
-- **Not verified live yet:** the Desktop half has not run in a real Desktop window; the session id
-  the agent sees is matched against the window's stored and runtime ids, which needs a live check.
+- **Seen live:** the Desktop half opens and seeds the next chat in the author's own Hermes Desktop,
+  in test mode and in normal use, including with `computer_use_only` off. Checked on macOS only.
 
 ## Tests
 
