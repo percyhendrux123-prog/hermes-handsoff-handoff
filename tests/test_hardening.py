@@ -51,6 +51,17 @@ class HostileHandoffText(unittest.TestCase):
         real = "Outcome: not delivered\n## Next action\n```\nmake export\n```\n"
         self.assertEqual(decide(real).verdict, "continue")
 
+    def test_next_action_inside_a_code_block_is_quoted_text(self):
+        head = "# Handoff\nOutcome: not delivered\n"
+        quoted = "```markdown\n## Next Action\nContinue the sample outline.\n```\n"
+        for text in (head + quoted, head + quoted.replace("```", "~~~"), head + "`" + quoted.replace("\n```\n", "\n````\n"),
+                     head + "````\n```\nexample\n```\n## Next Action\nContinue.\n````\n", head + quoted.replace("\n```\n", "\n"),
+                     head + "## Next Action\n```\n```\n", head + "## Next Action\n## Files\n" + quoted):
+            self.assertEqual(decide(text).verdict, "ask", text)
+        for text in (head + "## Next Action\nRun it:\n```\nmake export\n## not a heading\n```\n", head + "## Next Action\n````\n```\nx\n```\n````\n",
+                     head + quoted + "## Next Action\nExport the file.\n", head + "```make``` is the tool\n## Next Action\nExport.\n"):
+            self.assertEqual(decide(text).verdict, "continue", text)
+
     def test_blocked_note_counts_however_it_is_dressed(self):
         for line in ("**AXL/1  A1 · BLOCKED · NEED owner:decide**", "> AXL/1  A1 · REVIEW · x",
                      "  - AXL/1  A1 · PARKED · x", "`AXL/1  A1 · blocked · x`"):

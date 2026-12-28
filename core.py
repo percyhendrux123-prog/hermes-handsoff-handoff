@@ -63,6 +63,7 @@ AXL_RE = re.compile(
 TEST_RE = re.compile(r"\bhandsoff[\s-]handoff\s+test\b", re.I)
 NEXT_RE = re.compile(r"^#{1,6}[ \t]*next[ \t]+action\b.*$\n(?P<body>(?:(?!^#{1,6}[ \t]).*\n?)*)",
                      re.I | re.M)
+FENCE_RE = re.compile(r"[ \t]*(`{3,}|~{3,})(.*)")
 
 
 def _as_int(v: Any, d: int) -> int:
@@ -170,17 +171,23 @@ def safe_handoff_path(path: str) -> bool:
     return path.endswith(".md") and path.isprintable()
 
 
-def outside_code_blocks(text: str) -> str:
-    """``text`` without fenced code blocks, where quoted pages, messages and logs usually sit."""
+def mask_code_blocks(text: str) -> str:
+    """``text`` with every line inside a fenced code block replaced by "x" (blank stays blank): quoted
+    pages, messages and logs usually sit there, so no line in one is the handoff's own. A block ends
+    at a fence of the same mark, at least as long; one that never ends runs to the last line."""
     kept, fence = [], ""
     for line in text.split("\n"):
-        mark = line.lstrip()[:3]
-        if not fence and mark in ("```", "~~~"):
-            fence = mark
-        elif fence and mark == fence:
-            fence = ""
+        found = FENCE_RE.match(line)
+        if not fence and found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
+            fence = found.group(1)
+            kept.append("")
         elif not fence:
             kept.append(line)
+        elif found and found.group(1).startswith(fence) and not found.group(2).strip():
+            fence = ""
+            kept.append("")
+        else:
+            kept.append("x" if line.strip() else "")
     return "\n".join(kept)
 
 
@@ -207,12 +214,13 @@ def decide(handoff: str) -> Decision:
     outcomes = {"not delivered" if o.startswith("not") else "delivered" for o in outcomes}
     todos = len(OPEN_TODO_RE.findall(handoff))
     axl = [m.group(1).upper() for m in AXL_RE.finditer(handoff)]
-    nxt = NEXT_RE.search(handoff)
+    own = mask_code_blocks(handoff)
+    nxt = NEXT_RE.search(own)
     has_next = bool(nxt and nxt.group("body").strip())
     if len(outcomes) != 1:
         return Decision("ask", ["no single Outcome line" if not outcomes else "conflicting Outcome lines"])
     outcome = outcomes.pop()
-    if not OUTCOME_RE.search(outside_code_blocks(handoff)):
+    if not OUTCOME_RE.search(own):
         return Decision("ask", ["the only Outcome line is inside a code block"])
     if axl and any(s in ("BLOCKED", "REVIEW", "PARKED") for s in axl):
         return Decision("ask", [f"AXL note says {','.join(sorted(set(axl)))}: a person is needed"])
