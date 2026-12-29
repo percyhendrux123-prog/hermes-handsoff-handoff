@@ -64,6 +64,7 @@ TEST_RE = re.compile(r"\bhandsoff[\s-]handoff\s+test\b", re.I)
 NEXT_RE = re.compile(r"^#{1,6}[ \t]*next[ \t]+action\b.*$\n(?P<body>(?:(?!^#{1,6}[ \t]).*\n?)*)",
                      re.I | re.M)
 FENCE_RE = re.compile(r"[ \t]*(`{3,}|~{3,})(.*)")
+ITEM_RE = re.compile(r"(?:[-*+]|\d{1,9}[.)])(?: {1,4}(?=\S)| )")
 
 
 def _as_int(v: Any, d: int) -> int:
@@ -174,20 +175,34 @@ def safe_handoff_path(path: str) -> bool:
 def mask_code_blocks(text: str) -> str:
     """``text`` with every line inside a fenced code block replaced by "x" (blank stays blank): quoted
     pages, messages and logs usually sit there, so no line in one is the handoff's own. A block ends
-    at a fence of the same mark, at least as long; one that never ends runs to the last line."""
-    kept, fence = [], ""
+    at a fence of the same mark, at least as long, or where the list item it stands in ends; one that
+    never ends runs to the last line."""
+    kept, fence, inside, items = [], "", 0, []  # items: the columns where open list items' text starts
     for line in text.split("\n"):
         found = FENCE_RE.match(line)
-        if not fence and found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
-            fence = found.group(1)
-            kept.append("")
-        elif not fence:
-            kept.append(line)
-        elif found and found.group(1).startswith(fence) and not found.group(2).strip():
-            fence = ""
+        body = line.lstrip(" \t")
+        column = len(line[: len(line) - len(body)].expandtabs(4))
+        if fence:
+            if found and found.group(1).startswith(fence) and not found.group(2).strip():
+                fence = ""
+                kept.append("")
+                continue
+            if not body or column >= inside:
+                kept.append("x" if body else "")
+                continue
+            fence = ""  # back outside the list item, and so outside its code block
+        while body and items and items[-1] > column:
+            items.pop()
+        while mark := ITEM_RE.match(body):
+            column += mark.end()
+            items.append(column)
+            body = body[mark.end():]
+        found = FENCE_RE.match(body)
+        if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
+            fence, inside = found.group(1), items[-1] if items else 0
             kept.append("")
         else:
-            kept.append("x" if line.strip() else "")
+            kept.append(line)
     return "\n".join(kept)
 
 

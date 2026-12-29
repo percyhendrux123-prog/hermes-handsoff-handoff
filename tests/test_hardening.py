@@ -56,9 +56,12 @@ class HostileHandoffText(unittest.TestCase):
         quoted = "```markdown\n## Next Action\nContinue the sample outline.\n```\n"
         for text in (head + quoted, head + quoted.replace("```", "~~~"), head + "`" + quoted.replace("\n```\n", "\n````\n"),
                      head + "````\n```\nexample\n```\n## Next Action\nContinue.\n````\n", head + quoted.replace("\n```\n", "\n"),
+                     head + "- Example:\n  ```\n  x\n## Files\n  ```\n  ## Next Action\n  Continue.\n", head + "- ```\n  ## Next Action\n  Continue.\n  ```\n",
+                     head + "- Example:\n  ```\n## Files\n```\n## Next Action\nContinue.\n```\n",
                      head + "## Next Action\n```\n```\n", head + "## Next Action\n## Files\n" + quoted):
             self.assertEqual(decide(text).verdict, "ask", text)
         for text in (head + "## Next Action\nRun it:\n```\nmake export\n## not a heading\n```\n", head + "## Next Action\n````\n```\nx\n```\n````\n",
+                     head + "- Example:\n\n  ```\n  sample\n\n## Next Action\nExport the file.\n", head + "1. a\n   - b\n     ```\n     x\n2. c\n## Next Action\nExport.\n",
                      head + quoted + "## Next Action\nExport the file.\n", head + "```make``` is the tool\n## Next Action\nExport.\n"):
             self.assertEqual(decide(text).verdict, "continue", text)
 
