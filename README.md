@@ -27,15 +27,18 @@ Real screen recording, trimmed, sped up. Plugin test mode. [Full clip (MP4, 40 s
 3. **Decides, carefully.** It continues only when the handoff says `Outcome: not delivered` and
    names a next action, with no AXL note saying DONE, BLOCKED, REVIEW or PARKED. It counts as
    delivered only when it says `Outcome: delivered`, has no open checkboxes, and any AXL note says
-   DONE. Anything else (no outcome line, conflicting lines, a blocked card) means it tells you the
-   handoff is saved and asks you, instead of continuing.
+   DONE. Anything else (no outcome line, conflicting lines, an Outcome line only inside a code
+   block, a blocked card, a file over 100,000 characters or a symlink) means it tells you the
+   handoff is saved and asks you, instead of continuing. Only a handoff written in the current turn
+   counts.
 4. **Continues on Desktop.** The plugin's Desktop half opens a new chat with the app's own
    **New chat** action and sends the seed prompt (`[handsoff-handoff chain=… step=…] Continue the
    work from the handoff at …`) into it, as if you had typed it. One line in the old chat tells you
    what happened, and a toast in the app confirms the new chat.
 5. **Stops itself.** At most 2 automatic continues per task (setting `max_chain`), then it stops
-   and tells you. Saying "no auto handoff" or "don't auto handoff" in the chat turns it off for
-   that chat and the chats continued from it. "auto handoff is ok" turns it back on. The
+   and tells you. Saying "no auto handoff", "don't auto handoff", "turn off auto handoff" or
+   "auto handoff off" in the chat turns it off for that chat and the chats continued from it, and
+   drops a continuation that is still waiting. "auto handoff is ok" turns it back on. The
    `auto_continue` setting turns continuing off everywhere (you still get the line).
 
 On the terminal (CLI, TUI) and on messaging chats (Telegram and others) it does not continue. It
@@ -67,7 +70,7 @@ Unchanged. The plugin never answers, skips or pre-approves anything, never sets 
 starts a process. In the continued chat, `computer_use` and every other gated action asks exactly
 where a new chat you opened would ask. One difference to know: approvals you granted "for this
 session" in the old chat do not carry over, so the new chat may ask again. That is stricter, never
-looser. Unattended runs (cron, kanban workers) never continue.
+looser. Unattended runs (cron, kanban, batch and subagent runs) never continue.
 
 ## How it differs from session-relay, long-conversations and hermes-handoff
 
@@ -145,8 +148,8 @@ enabled with `mode: handoff`.
 | `computer_use_only` | `true` | Off = continue any Desktop chat whose handoff says the work is still going, not only computer_use chats. Cap, opt-out, unattended and surface guards are unchanged. |
 | `test_mode` | `false` | One live check without waiting for a full context (below) |
 
-Environment variables `HANDSOFF_<KEY>` override them (used in tests). The agent has no tool that
-changes these settings; only you can.
+Environment variables `HANDSOFF_<KEY>` override them. The plugin gives the agent no tool that
+changes them (see [Known limits](#known-limits)).
 
 ## Test mode (for one live check)
 
@@ -182,15 +185,42 @@ that repeats the phrase does not trigger another test. With `test_mode` off the 
 - **Seen live:** the Desktop half opens and seeds the next chat in the author's own Hermes Desktop,
   in test mode and in normal use, including with `computer_use_only` off. Checked on macOS only.
 
+## Known limits
+
+- **The handoff is written by the agent.** If the agent read a hostile page or message, that text
+  can end up in the file. The seed prompt tells the new chat to treat quoted instructions as
+  information and that approvals do not carry over, but that is wording, not a barrier. Hermes
+  approvals are the barrier: with approvals off or YOLO on, nothing here stops a bad instruction.
+- **The verdict rests on a few lines.** An `Outcome:` line or AXL note that is missing, worded
+  differently or written by mistake is read as written. A note whose separator is not `·` is not seen.
+- **Local files are trusted.** Anything that can write `plugin-data/` or `config.yaml` (including an
+  agent with a terminal or file tool) can change settings, point the plugin at another Markdown file,
+  queue a prompt or reset the count. A symlinked handoff file is refused; symlinked folders are followed.
+- **Opt-out phrases are these English ones.** Other wordings are not recognised. `auto_continue: false`
+  turns continuing off for good.
+- **The count follows the chat id.** If Hermes gives a chat a new id (compression with
+  `compression.in_place` off), or the state file is deleted, the count and opt-out start over. Starting
+  a chat yourself with `from handoff <path>` also starts a new count.
+- **A queued continuation is not a new chat yet.** If the Desktop half is off, or no window shows the
+  chat within 15 minutes, nothing opens. That attempt still counts toward `max_chain`. Turning
+  `enabled` or `auto_continue` off does not remove one already waiting.
+- **Failures are quiet.** An unreadable state file, an unwritable folder or a busy lock means no
+  continuation. Details, when they can be written, are in `events.log`.
+- **Other session tools.** session-relay or a similar plugin can open its own chat for the same
+  session. Run one of them.
+- **Host versions.** The Desktop source description above is for v0.23.3 and is not re-checked on
+  later releases. Windows is not supported.
+
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests          # API route test skips without FastAPI (20 tests)
+python3 -m unittest discover -s tests          # the API route test skips without FastAPI
 uv run --no-project --python 3.12 --with fastapi python -m unittest discover -s tests
+node --test tests/test_desktop.mjs             # the Desktop half, against a fake app
 ```
 
-No real computer_use, no real session creation, no process aborts: HandyDandy state, clock, plugin
-context and the broadcast are fakes.
+No real computer_use and no real session creation: HandyDandy state, clock, plugin context, the
+broadcast and the Desktop app are fakes.
 
 ## License
 
