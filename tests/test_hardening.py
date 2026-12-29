@@ -58,6 +58,7 @@ class HostileHandoffText(unittest.TestCase):
                      head + "````\n```\nexample\n```\n## Next Action\nContinue.\n````\n", head + quoted.replace("\n```\n", "\n"),
                      head + "- Example:\n  ```\n  x\n## Files\n  ```\n  ## Next Action\n  Continue.\n", head + "- ```\n  ## Next Action\n  Continue.\n  ```\n",
                      head + "- Example:\n  ```\n## Files\n```\n## Next Action\nContinue.\n```\n",
+                     head + "- Example:\n  ```\n  x\n```\n## Next Action\nContinue.\n```\n",
                      head + "## Next Action\n```\n```\n", head + "## Next Action\n## Files\n" + quoted):
             self.assertEqual(decide(text).verdict, "ask", text)
         for text in (head + "## Next Action\nRun it:\n```\nmake export\n## not a heading\n```\n", head + "## Next Action\n````\n```\nx\n```\n````\n",

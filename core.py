@@ -182,15 +182,15 @@ def mask_code_blocks(text: str) -> str:
         found = FENCE_RE.match(line)
         body = line.lstrip(" \t")
         column = len(line[: len(line) - len(body)].expandtabs(4))
+        if fence and body and column < inside:
+            fence = ""  # back outside the list item, and so outside its code block, whatever this line is
         if fence:
             if found and found.group(1).startswith(fence) and not found.group(2).strip():
                 fence = ""
                 kept.append("")
-                continue
-            if not body or column >= inside:
+            else:
                 kept.append("x" if body else "")
-                continue
-            fence = ""  # back outside the list item, and so outside its code block
+            continue
         while body and items and items[-1] > column:
             items.pop()
         while mark := ITEM_RE.match(body):
